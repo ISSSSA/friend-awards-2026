@@ -24,8 +24,15 @@ class Season(Base):
     timezone: Mapped[str] = mapped_column(String(80), default="Europe/Moscow")
     scheduled: Mapped[bool] = mapped_column(default=False)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    bonus_track_key: Mapped[str | None] = mapped_column(String(80))
-    bonus_track_title: Mapped[str | None] = mapped_column(String(100))
+
+
+class BonusTrack(Base):
+    __tablename__ = "bonus_tracks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    season_id: Mapped[int] = mapped_column(ForeignKey("seasons.id"), index=True)
+    key: Mapped[str] = mapped_column(String(80), unique=True)
+    title: Mapped[str] = mapped_column(String(100))
 
 
 class Nomination(Base):

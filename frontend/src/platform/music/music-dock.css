@@ -62,6 +62,14 @@
   background: linear-gradient(145deg, #1d4e68, #08283f 80%);
 }
 
+.music-dock[data-bonus='true'] .music-screen__cover {
+  background: linear-gradient(145deg, #45497d, #241f49 80%);
+}
+
+.music-dock[data-bonus='true'] .music-screen__track small {
+  color: #ddd4fa;
+}
+
 .music-screen__cover img,
 .music-dock__track img {
   display: block;
@@ -236,6 +244,21 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+}
+
+.music-dock__bonus {
+  display: grid;
+  gap: 5px;
+}
+
+.music-dock__bonus p {
+  margin: 4px;
+  font-size: 0.8rem;
+}
+
+.music-dock__bonus .music-dock__track {
+  min-height: 36px;
+  align-content: center;
 }
 
 .music-dock__track {

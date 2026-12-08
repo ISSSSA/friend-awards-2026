@@ -25,7 +25,7 @@ export function MusicControls({
 }: MusicControlsProps) {
   const playLabel = playing ? 'Пауза' : 'Воспроизвести'
   const screenLabel = bonus
-    ? 'Закрыть секретный трек'
+    ? 'Закрыть секретный плейлист'
     : screen
       ? 'Свернуть видео'
       : 'Показать видео'

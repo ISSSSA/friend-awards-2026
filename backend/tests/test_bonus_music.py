@@ -3,6 +3,8 @@ from wave import open as wave_open
 
 ADMIN_MUSIC = "/api/admin/music"
 BONUS_TRACK = "/api/music/bonus"
+ADMIN_TRACKS = f"{ADMIN_MUSIC}/tracks"
+BONUS_PLAYLIST = f"{BONUS_TRACK}/playlist"
 
 
 def wav_sample() -> bytes:
@@ -50,3 +52,32 @@ def test_organizer_replaces_track_and_guests_can_play_it(organizer, participant,
     assert organizer.delete(ADMIN_MUSIC).status_code == 204
     assert organizer.get(ADMIN_MUSIC).json() is None
     assert visitor.get(BONUS_TRACK).status_code == 404
+
+
+def test_secret_playlist_keeps_each_upload_and_removes_only_selected_track(
+    organizer, participant, visitor
+):
+    files = {"file": ("sample.wav", wav_sample(), "audio/wav")}
+    assert visitor.get(BONUS_PLAYLIST).json() == []
+    assert participant.get(ADMIN_TRACKS).status_code == 403
+    assert participant.post(ADMIN_TRACKS, data={"title": "Проверка"}, files=files).status_code == 403
+
+    playlist = []
+    for title in ("Первая запись", "Вторая запись"):
+        response = organizer.post(ADMIN_TRACKS, data={"title": title}, files=files)
+        assert response.status_code == 201
+        assert response.json()["title"] == title
+        playlist.append(response.json())
+
+    assert organizer.get(ADMIN_TRACKS).json() == playlist
+    assert visitor.get(BONUS_PLAYLIST).json() == playlist
+    for track in playlist:
+        assert visitor.get(BONUS_TRACK, params={"v": track["version"]}).status_code == 200
+
+    first, second = playlist
+    path = f"{ADMIN_TRACKS}/{first['version']}"
+    assert participant.delete(path).status_code == 403
+    assert organizer.delete(path).status_code == 204
+    assert visitor.get(BONUS_PLAYLIST).json() == [second]
+    assert visitor.get(BONUS_TRACK, params={"v": first["version"]}).status_code == 404
+    assert visitor.get(BONUS_TRACK, params={"v": second["version"]}).status_code == 200

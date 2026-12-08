@@ -34,6 +34,3 @@ export const tracks: readonly Track[] = [
 export function youtubeLink(video: string) {
   return `https://www.youtube.com/watch?v=${video}`
 }
-
-export const bonusTrackUrl = '/api/music/bonus'
-export const bonusShortcut = 'Alt + Shift + J'

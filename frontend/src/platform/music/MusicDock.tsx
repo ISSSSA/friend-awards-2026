@@ -7,9 +7,17 @@ import {
   useState,
 } from 'react'
 import { SceneBoundary } from '../../scene/SceneBoundary'
+import { useResource } from '../useResource'
+import { BonusPlaylist } from './BonusPlaylist'
+import {
+  bonusPlaylistUrl,
+  bonusSequence,
+  bonusTrackUrl,
+  type BonusTrack,
+} from './bonusTracks'
 import { MusicControls } from './MusicControls'
 import { TrackCover } from './TrackCover'
-import { bonusTrackUrl, tracks } from './tracks'
+import { tracks } from './tracks'
 import {
   YouTubeScreen,
   type Playback,
@@ -20,6 +28,7 @@ import type { YouTubePlayer } from './youtube'
 import './music-dock.css'
 
 const PlayerScene = lazy(() => import('../../scene/PlayerScene'))
+const bonusUnavailable = 'Не удалось воспроизвести трек. Попробуйте ещё раз.'
 const messages: Partial<Record<Playback, string>> = {
   manual: 'Нажмите кнопку воспроизведения на экране YouTube.',
   unavailable: 'Управлять видео можно на экране YouTube.',
@@ -32,6 +41,7 @@ export function MusicDock() {
   const [video, setVideo] = useState<VideoRequest | null>(null)
   const [playback, setPlayback] = useState<Playback>('paused')
   const [bonus, setBonus] = useState(false)
+  const [bonusVersion, setBonusVersion] = useState<string>()
   const [bonusPlaying, setBonusPlaying] = useState(false)
   const [bonusError, setBonusError] = useState('')
   const [model, setModel] = useState<'loading' | 'ready' | 'unavailable'>(
@@ -41,17 +51,31 @@ export function MusicDock() {
   const audio = useRef<HTMLAudioElement>(null)
   const attempt = useRef(0)
   const playButton = useRef<HTMLButtonElement>(null)
+  const recentSkips = useRef<{ step: number; time: number }[]>([])
+  const bonusPlaylist = useResource<BonusTrack[]>(
+    bonus ? bonusPlaylistUrl : null,
+  )
 
   const track = tracks[selected]
+  const bonusTracks = bonusPlaylist.data ?? []
+  const bonusTrack =
+    bonusTracks.find(({ version }) => version === bonusVersion) ??
+    bonusTracks[0]
   const playing = bonus
     ? bonusPlaying
     : playback === 'playing' || playback === 'loading'
 
   function leaveBonus() {
     attempt.current++
-    audio.current?.pause()
+    const player = audio.current
+    if (player?.hasAttribute('src')) {
+      player.pause()
+      player.removeAttribute('src')
+      player.load()
+    }
     setBonusPlaying(false)
     setBonus(false)
+    setBonusVersion(undefined)
     setBonusError('')
   }
 
@@ -69,22 +93,31 @@ export function MusicDock() {
     setPlayback(autoplay ? 'loading' : 'paused')
   }
 
-  function playBonus() {
+  function openBonus() {
+    recentSkips.current = []
+    hideVideo()
+    setBonus(true)
+    setPlaylist(true)
+    playButton.current?.focus()
+  }
+
+  function closeBonus() {
+    setPlaylist(false)
+    leaveBonus()
+  }
+
+  function selectBonus(track: BonusTrack, autoplay: boolean) {
     const player = audio.current
     if (!player) return
-    hideVideo()
-    setPlaylist(false)
-    setBonus(true)
-    setBonusError('')
-    if (!player.paused) {
-      attempt.current++
-      player.pause()
-      return
-    }
-    if (!player.hasAttribute('src') || player.error || player.ended) {
-      player.src = bonusTrackUrl
-    }
     const id = ++attempt.current
+    setBonusVersion(track.version)
+    setBonusError('')
+    const url = bonusTrackUrl(track.version)
+    if (player.getAttribute('src') !== url || player.error) {
+      player.src = url
+      setBonusPlaying(false)
+    }
+    if (!autoplay) return
     void player.play().catch((reason: unknown) => {
       if (attempt.current !== id) return
       const blocked =
@@ -92,14 +125,23 @@ export function MusicDock() {
       setBonusError(
         blocked
           ? 'Нажмите кнопку воспроизведения на плеере.'
-          : 'Секретный трек недоступен. Попробуйте позже.',
+          : bonusUnavailable,
       )
     })
   }
 
   function togglePlayback() {
+    recentSkips.current = []
     if (bonus) {
-      playBonus()
+      const player = audio.current
+      if (player && !player.paused) {
+        attempt.current++
+        player.pause()
+      } else if (bonusTrack) {
+        selectBonus(bonusTrack, true)
+      } else {
+        setPlaylist(true)
+      }
     } else if (video && playing) {
       if (youtube.current) youtube.current.pauseVideo()
       else hideVideo()
@@ -111,11 +153,28 @@ export function MusicDock() {
   }
 
   function skip(step: number) {
+    if (bonus) {
+      if (!bonusTrack) return
+      const current = bonusTracks.indexOf(bonusTrack)
+      const next = (current + step + bonusTracks.length) % bonusTracks.length
+      selectBonus(bonusTracks[next], bonusPlaying)
+      return
+    }
     const index = (selected + step + tracks.length) % tracks.length
+    const time = performance.now()
+    const presses = recentSkips.current
+      .filter((press) => time - press.time <= 4000)
+      .slice(1 - bonusSequence.length)
+    presses.push({ step, time })
+    recentSkips.current = presses
+    if (bonusSequence.every((value, index) => presses[index]?.step === value)) {
+      setSelected(index)
+      openBonus()
+      return
+    }
     if (video) {
       showVideo(index, playing)
     } else {
-      leaveBonus()
       setSelected(index)
     }
   }
@@ -138,15 +197,20 @@ export function MusicDock() {
     )
       return
     event.preventDefault()
-    playBonus()
+    if (bonus) closeBonus()
+    else openBonus()
   })
 
   useEffect(() => {
+    const player = audio.current
     function onKeyDown(event: KeyboardEvent) {
       onShortcut(event)
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      player?.pause()
+    }
   }, [])
 
   return (
@@ -154,10 +218,11 @@ export function MusicDock() {
       className="music-dock"
       aria-label="Музыкальный плеер"
       data-expanded={Boolean(video)}
+      data-bonus={bonus}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !(playlist || video || bonus)) return
-        if (playlist) setPlaylist(false)
-        else if (bonus) leaveBonus()
+        if (bonus) closeBonus()
+        else if (playlist) setPlaylist(false)
         else hideVideo()
         playButton.current?.focus()
       }}
@@ -202,21 +267,36 @@ export function MusicDock() {
                 video={bonus ? undefined : track.video}
               />
               <div aria-live="polite" className="music-screen__track">
-                <strong>{bonus ? 'Секретный трек' : track.title}</strong>
-                {!bonus && <small>{track.artist}</small>}
+                <strong>
+                  {bonus
+                    ? (bonusTrack?.title ?? 'Секретный плейлист')
+                    : track.title}
+                </strong>
+                {bonus ? (
+                  bonusTrack && <small>Секретный плейлист</small>
+                ) : (
+                  <small>{track.artist}</small>
+                )}
               </div>
             </div>
           )}
           <audio
             ref={audio}
-            hidden={!bonus}
+            hidden={!bonusVersion}
             preload="none"
-            controls={bonus}
-            aria-label="Секретный трек"
+            controls={Boolean(bonusVersion)}
+            aria-label={bonusTrack?.title}
             onPlay={() => setBonusPlaying(true)}
-            onPause={() => setBonusPlaying(false)}
+            onPause={({ currentTarget }) =>
+              setBonusPlaying(!currentTarget.paused)
+            }
             onEnded={() => setBonusPlaying(false)}
             onPlaying={() => setBonusError('')}
+            onError={({ currentTarget }) => {
+              if (!currentTarget.error) return
+              setBonusPlaying(false)
+              setBonusError(bonusUnavailable)
+            }}
           />
           {bonusError && bonus && (
             <p className="music-screen__notice" role="status">
@@ -232,14 +312,16 @@ export function MusicDock() {
           onTogglePlayback={togglePlayback}
           onSkip={skip}
           playRef={playButton}
-          onTogglePlaylist={() => setPlaylist(!playlist)}
-          onToggleScreen={() =>
-            bonus
-              ? leaveBonus()
-              : video
-                ? hideVideo()
-                : showVideo(selected, false)
-          }
+          onTogglePlaylist={() => {
+            recentSkips.current = []
+            setPlaylist(!playlist)
+          }}
+          onToggleScreen={() => {
+            recentSkips.current = []
+            if (bonus) closeBonus()
+            else if (video) hideVideo()
+            else showVideo(selected, false)
+          }}
         />
       </div>
       <div
@@ -247,14 +329,25 @@ export function MusicDock() {
         className="music-dock__panel"
         hidden={!playlist}
       >
-        <YouTubeTracks
-          selected={bonus ? -1 : selected}
-          onSelect={(index) => {
-            showVideo(index, true)
-            setPlaylist(false)
-            playButton.current?.focus()
-          }}
-        />
+        {bonus ? (
+          <BonusPlaylist
+            tracks={bonusPlaylist.data}
+            selected={bonusTrack?.version}
+            error={bonusPlaylist.error}
+            onRetry={bonusPlaylist.refresh}
+            onSelect={(item) => selectBonus(item, true)}
+          />
+        ) : (
+          <YouTubeTracks
+            selected={selected}
+            onSelect={(index) => {
+              recentSkips.current = []
+              showVideo(index, true)
+              setPlaylist(false)
+              playButton.current?.focus()
+            }}
+          />
+        )}
       </div>
     </aside>
   )
