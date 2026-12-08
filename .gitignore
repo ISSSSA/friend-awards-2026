@@ -1,0 +1,12 @@
+.DS_Store
+.idea/
+.playwright-cli/
+output/
+.env
+.env.*
+!.env.example
+.local/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/

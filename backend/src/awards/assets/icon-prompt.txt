@@ -1,0 +1,9 @@
+Create a square 3D trophy icon for a humorous awards nomination.
+
+Trophy subject: {subject}
+
+Render the subject as a chunky, rounded Frutiger Aero icon in the style of glossy consumer software from the mid-2000s. Use thick translucent aqua glass, bright curved white highlights, fine refraction and subtle cyan-to-gold iridescence. Give the subject a small playful tilt. Set it on a short stem and a glossy, two-tier lime-green glass pedestal with a blank polished gold plaque.
+
+Show a centered three-quarter front view, with the entire trophy visible and about 10% clear space on each side. Use one trophy, one pedestal and a silhouette that reads at small sizes. No letters, logos, people or scene props.
+
+Use an absolutely flat and uniform #FF00FF chroma-key background, including the spaces inside handles and other holes. No floor line, gradient, cast shadow, pink reflections or magenta parts in the trophy. The background will be removed automatically.

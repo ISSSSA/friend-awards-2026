@@ -1,0 +1,100 @@
+import { useEffect } from 'react'
+import {
+  BrowserRouter,
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useMatch,
+} from 'react-router-dom'
+import Cover from './Cover'
+import { AdminGate } from './platform/Gate'
+import { Header } from './platform/Header'
+import { LiquidGlassFilter } from './platform/LiquidGlassFilter'
+import { Login } from './platform/Login'
+import { SiteContext } from './platform/SiteContext'
+import { Voting } from './platform/Voting'
+import { Admin } from './platform/admin/Admin'
+import { AdminLogin } from './platform/admin/AdminLogin'
+import { MusicDock } from './platform/music/MusicDock'
+import type { Season, Session } from './platform/types'
+import { useResource } from './platform/useResource'
+import { ViewportBubbles } from './scene/ViewportBubbles'
+import './platform/platform.css'
+import './platform/bubble-headings.css'
+
+function Site() {
+  const home = useMatch('/')
+  const nominations = useMatch('/nominations/:id?')
+  const showMusicAndBubbles = Boolean(home || nominations)
+  const session = useResource<Session>('/api/session')
+  const season = useResource<Season>('/api/season', 15000)
+  const { data: event, receivedAt, refresh } = season
+  const title = event?.title
+
+  useEffect(() => {
+    if (title) document.title = title
+  }, [title])
+
+  useEffect(() => {
+    if (!event || receivedAt === undefined) return
+    const boundaries = {
+      draft: null,
+      scheduled: event.opens_at,
+      voting: event.closes_at,
+      closed: event.results_available_at,
+      published: null,
+    }
+    const boundary = boundaries[event.state]
+    if (!boundary) return
+    const remaining = Date.parse(boundary) - Date.parse(event.server_time)
+    if (remaining <= 0 || remaining > 15000) return
+    const delay = remaining - (performance.now() - receivedAt)
+    const timer = window.setTimeout(refresh, Math.max(delay + 100, 100))
+    return () => window.clearTimeout(timer)
+  }, [event, receivedAt, refresh])
+
+  return (
+    <SiteContext.Provider value={{ session, season }}>
+      <LiquidGlassFilter />
+      <Header />
+      <Routes>
+        <Route index element={<Cover />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/nominations" element={<Voting />} />
+        <Route path="/nominations/:id" element={<Voting />} />
+        <Route
+          path="/results"
+          element={<Navigate to="/admin/results" replace />}
+        />
+        <Route element={<AdminGate />}>
+          <Route path="/admin/*" element={<Admin />} />
+        </Route>
+        <Route
+          path="*"
+          element={
+            <main className="page">
+              <section className="panel stack">
+                <h1>Страница не найдена</h1>
+                <Link className="button button--light" to="/">
+                  На главную
+                </Link>
+              </section>
+            </main>
+          }
+        />
+      </Routes>
+      {showMusicAndBubbles && <ViewportBubbles />}
+      {showMusicAndBubbles && <MusicDock />}
+    </SiteContext.Provider>
+  )
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Site />
+    </BrowserRouter>
+  )
+}

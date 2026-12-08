@@ -1,0 +1,72 @@
+from hmac import compare_digest
+from typing import Annotated
+
+from fastapi import Depends, Request
+from sqlalchemy import select
+
+from .crypto import digest
+from .database import Database, now
+from .errors import Problem
+from .models_auth import LoginSession, User
+from .settings import settings
+
+TELEGRAM_ISSUER = "https://oauth.telegram.org"
+ADMIN_ISSUER = "admin-token"
+SESSION_COOKIE = "awards_session"
+
+
+def is_admin(user: User | None) -> bool:
+    if user is None or user.issuer != ADMIN_ISSUER:
+        return False
+    configured = settings.admin_token.get_secret_value()
+    return bool(configured) and compare_digest(user.subject, digest(configured))
+
+
+def can_vote(user: User | None) -> bool:
+    return user is not None and user.issuer == TELEGRAM_ISSUER
+
+
+def current_user(request: Request, db: Database) -> User | None:
+    cookie = request.cookies.get(SESSION_COOKIE)
+    if cookie is None or len(cookie) > 100:
+        return None
+    user = db.scalar(
+        select(User)
+        .join(LoginSession)
+        .where(LoginSession.token_hash == digest(cookie), LoginSession.expires_at > now(db))
+    )
+    return user if can_vote(user) or is_admin(user) else None
+
+
+OptionalUser = Annotated[User | None, Depends(current_user)]
+
+
+def authenticated(user: OptionalUser) -> User:
+    if user is None:
+        raise Problem(401, "sign_in_required")
+    return user
+
+
+Authenticated = Annotated[User, Depends(authenticated)]
+
+
+def admin_user(user: Authenticated) -> User:
+    if not is_admin(user):
+        raise Problem(403, "admin_required")
+    return user
+
+
+Admin = Annotated[User, Depends(admin_user)]
+
+
+def telegram_user(user: Authenticated) -> User:
+    if not can_vote(user):
+        raise Problem(403, "telegram_required")
+    return user
+
+
+TelegramUser = Annotated[User, Depends(telegram_user)]
+
+
+def user_view(user: User) -> dict:
+    return {"name": user.display_name, "admin": is_admin(user), "can_vote": can_vote(user)}

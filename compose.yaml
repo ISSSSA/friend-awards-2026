@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: awards
+      POSTGRES_USER: awards
+      POSTGRES_PASSWORD: awards_dev
+    ports:
+      - "127.0.0.1:55436:5432"
+    volumes:
+      - awards_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U awards -d awards"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+volumes:
+  awards_db:

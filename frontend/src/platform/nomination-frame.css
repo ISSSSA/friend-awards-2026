@@ -1,0 +1,96 @@
+.nomination-frame {
+  --rim: #52bde8;
+  --deep-rim: #218bc0;
+  --glass: #a4e7fc;
+  --reflection: #dcfcff;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.nomination-frame[data-frame='mint'] {
+  --rim: #80d5a0;
+  --deep-rim: #3b9a75;
+  --glass: #b7eece;
+  --reflection: #eeffdc;
+}
+
+.nomination-frame[data-frame='pearl'] {
+  --rim: #b7b2eb;
+  --deep-rim: #797bba;
+  --glass: #d7d9fa;
+  --reflection: #fff0fb;
+}
+
+.nomination-frame__shell {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  padding: var(--frame-padding, 6%);
+  overflow: hidden;
+  border: 1px solid #fff;
+  border-radius: 23%;
+  background: linear-gradient(
+    155deg,
+    #fff 2%,
+    var(--glass) 19%,
+    var(--rim) 48%,
+    var(--deep-rim) 61%,
+    var(--glass) 93%
+  );
+  box-shadow:
+    inset 0 0 0 1px #ffffff90,
+    0 2px 2px #114a763d,
+    0 5px 12px #164c7427;
+}
+
+.nomination-frame__glass {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  border: 1px solid #fff9;
+  border-radius: 18%;
+  background:
+    radial-gradient(ellipse at 30% 0%, #fff 1%, transparent 68%),
+    linear-gradient(147deg, var(--reflection), var(--glass));
+  box-shadow: inset 0 2px 6px #245d8e38;
+}
+
+.nomination-frame__glass .category-icon {
+  position: relative;
+  z-index: 1;
+  width: var(--frame-icon-size, 86%);
+  height: var(--frame-icon-size, 86%);
+  border: 0;
+  background: none;
+}
+
+.nomination-frame[data-frame='none']
+  :is(.nomination-frame__shell, .nomination-frame__glass) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.nomination-frame[data-live] .nomination-frame__shell {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
+.nomination-frame__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 4px #164c7446);
+}
+
+.nomination-frame[data-live] .nomination-frame__canvas {
+  opacity: 1;
+}

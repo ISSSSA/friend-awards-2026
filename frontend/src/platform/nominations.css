@@ -1,0 +1,187 @@
+.page.nomination-page,
+.page.nomination-detail {
+  width: min(1280px, 100% - 36px);
+  padding-top: clamp(22px, 4vw, 48px);
+}
+
+.page.nomination-page--draft {
+  width: min(820px, 100% - 36px);
+}
+
+.nomination-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(78px, 27vw, 212px);
+  align-items: center;
+  gap: clamp(6px, 2vw, 24px);
+  margin-bottom: clamp(16px, 3vw, 28px);
+  padding: clamp(14px, 3vw, 29px) clamp(12px, 4vw, 44px);
+  border: 1px solid #f6ffff;
+  border-radius: clamp(22px, 4vw, 38px);
+  background:
+    radial-gradient(ellipse at 91% 100%, #97eac56e, transparent 53%),
+    radial-gradient(ellipse at 17% 0%, #fffef0d9, transparent 64%),
+    linear-gradient(152deg, #f3fcffb5, #afe6f481 58%, #b4eafd79);
+  box-shadow:
+    inset 0 2px 2px #fff,
+    inset 0 -2px 0 #eafffdc2,
+    0 12px 28px #0345722e;
+  backdrop-filter: blur(5px);
+}
+
+.nomination-hero__copy {
+  min-width: 0;
+}
+
+.page .nomination-hero h1 {
+  color: #082c58;
+  font-size: clamp(1.65rem, 6.7vw, 4.65rem);
+  text-shadow: 0 2px 0 #f5ffff;
+}
+
+.page .nomination-hero p {
+  margin-bottom: 0;
+  color: #124971;
+  font-weight: 650;
+  text-wrap: pretty;
+}
+
+.nomination-hero__host {
+  position: relative;
+  width: min(100%, 208px);
+  justify-self: center;
+  aspect-ratio: 1;
+}
+
+.nomination-hero__host img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.nomination-hero .voting-countdown {
+  gap: 2px;
+  margin: clamp(8px, 1.7vw, 16px) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  font-size: 0.875rem;
+}
+
+.nomination-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 24px);
+}
+
+.nomination-card {
+  --frame-padding: 4%;
+  --frame-icon-size: 91%;
+  display: grid;
+  grid-template-columns: clamp(90px, 14vw, 150px) minmax(0, 1fr);
+  min-height: clamp(124px, 16vw, 200px);
+  align-items: center;
+  gap: clamp(14px, 2vw, 24px);
+  padding: clamp(12px, 1.8vw, 22px);
+  border-radius: clamp(19px, 2.5vw, 28px);
+  color: #082f59;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.nomination-card:is(:hover, :focus-visible) {
+  border-color: #fff;
+  --glass-coating: linear-gradient(150deg, #f9ffffee, #daf9f8c7 62%, #eefcffe8);
+}
+
+.nomination-card:is(:hover, :focus-visible) h2 {
+  text-decoration: underline;
+  text-underline-offset: 0.17em;
+}
+
+.page .nomination-card h2 {
+  font-size: clamp(1.12rem, 2.45vw, 1.7rem);
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+  text-shadow: 0 1px 3px #f4fdff;
+}
+
+.nomination-card__copy {
+  display: grid;
+  gap: 7px;
+}
+
+.nomination-card .saved-vote {
+  font-size: 0.875rem;
+}
+
+.nomination-detail__heading {
+  --frame-padding: 4%;
+  --frame-icon-size: 91%;
+  display: grid;
+  grid-template-columns: clamp(96px, 16vw, 174px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(13px, 3vw, 34px);
+  margin-bottom: clamp(16px, 3vw, 26px);
+}
+
+.nomination-detail__copy {
+  min-width: 0;
+}
+
+.page .nomination-detail__heading h1 {
+  font-size: clamp(1.6rem, 5vw, 4.25rem);
+  text-wrap: pretty;
+}
+
+.page .nomination-detail__heading p {
+  margin: 0.55em 0 0;
+  max-width: 60ch;
+  color: #174e67;
+  font-weight: 650;
+  white-space: pre-wrap;
+}
+
+@media (min-width: 1360px) {
+  .nomination-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .nomination-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nomination-card {
+    grid-template-columns: clamp(92px, 26vw, 130px) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 460px) {
+  .nomination-detail__heading {
+    grid-template-areas:
+      'icon title'
+      'description description';
+  }
+
+  .nomination-detail__heading .nomination-frame {
+    grid-area: icon;
+  }
+
+  .nomination-detail__copy {
+    display: contents;
+  }
+
+  .nomination-detail__copy h1 {
+    grid-area: title;
+  }
+
+  .page .nomination-detail__copy p {
+    grid-area: description;
+    margin: 0;
+  }
+}

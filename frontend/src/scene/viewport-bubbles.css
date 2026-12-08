@@ -1,0 +1,12 @@
+.viewport-bubbles {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.viewport-bubbles__scene {
+  width: 100%;
+  height: 100%;
+}
